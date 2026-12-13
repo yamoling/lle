@@ -71,9 +71,9 @@ class Solver:
         return _to_plan(plan)
 
     def required_crossings(self, *, crossing: Crossing = "entry", collect_gems: bool = False) -> RequiredCrossings | None:
-        """Minimise crossing counts over **all** wins of at most `t_max` steps.
+        """Minimize crossing counts over **all** wins of at most `t_max` steps.
 
-        Each source and each (agent, source) pair is minimised independently. The team
+        Each source and each (agent, source) pair is minimized independently. The team
         minimum may exceed the sum of the individual minima when agents can exchange roles.
         Zero means optional. Return `None` if no winning plan exists within the horizon.
 

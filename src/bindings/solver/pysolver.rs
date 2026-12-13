@@ -17,6 +17,9 @@ fn to_py_plan(plan: Option<Plan>) -> Option<Vec<Vec<PyAction>>> {
     })
 }
 
+type TeamCounts = BTreeMap<usize, usize>;
+type AgentCounts = BTreeMap<(usize, usize), usize>;
+
 /// Independent minima over all winning plans through the selected horizon.
 /// Keys are source IDs, not colours. The dictionaries include optional events with count zero.
 #[gen_stub_pyclass]
@@ -33,15 +36,28 @@ pub struct PyRequiredCrossings(RequiredCrossings);
 #[gen_stub_pymethods]
 #[pymethods]
 impl PyRequiredCrossings {
+    #[new]
+    fn new(minimum_crossings: TeamCounts, minimum_crossings_per_agent: AgentCounts) -> Self {
+        Self(RequiredCrossings {
+            minimum_crossings,
+            minimum_crossings_per_agent,
+        })
+    }
+
+    /// The two count maps fully determine the immutable result, including optional sources.
+    fn __getnewargs__(&self) -> (TeamCounts, AgentCounts) {
+        (self.minimum_crossings(), self.minimum_crossings_per_agent())
+    }
+
     /// Minimum total number of crossings per laser ID.
     #[getter]
-    fn minimum_crossings(&self) -> BTreeMap<usize, usize> {
+    fn minimum_crossings(&self) -> TeamCounts {
         self.0.minimum_crossings.clone()
     }
 
     /// Minimum number of crossings per (agent ID, laser ID) pair.
     #[getter]
-    fn minimum_crossings_per_agent(&self) -> BTreeMap<(usize, usize), usize> {
+    fn minimum_crossings_per_agent(&self) -> AgentCounts {
         self.0.minimum_crossings_per_agent.clone()
     }
 
@@ -109,6 +125,10 @@ impl PySolver {
     fn required_crossings(
         &mut self,
         py: Python,
+        #[gen_stub(override_type(
+            type_repr = "typing.Literal['entry', 'traversal', 'cooperative']",
+            imports = ("typing",)
+        ))]
         crossing: &str,
         collect_gems: bool,
     ) -> PyResult<Option<PyRequiredCrossings>> {

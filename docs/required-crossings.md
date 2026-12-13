@@ -31,11 +31,13 @@ A result of `None` means the objective is infeasible within the horizon. An empt
 - `minimum_crossings_per_agent` maps each `(agent_id, laser_id)` to its minimum. Both dictionaries include zero counts.
 - `required_lasers` and `required_agent_laser_pairs` contain the keys with positive minima in the respective dictionaries.
 
+The result can be pickled for reuse in worker processes. Store the map configuration, horizon, event definition and gem flag alongside it when caching results across runs.
+
 Each minimum has its own proof. A single plan need not attain all minima at once. If either of two agents can cross a source on behalf of the team, both individual minima can be zero while the team minimum is one.
 
 ## Choosing the event
 
-The solver and shaping strategy compare positions before and after each joint action. An intermediate position on a lift during a step is invisible to both. The beam includes its full geometric span, including tiles protected by a blocker. Disabled sources have zero counts.
+The solver and shaping strategy compare positions before and after each joint action. An intermediate position on a lift during a step is invisible to both. The beam includes its full geometric span, including tiles protected by a blocker. Disabled sources have zero counts. The discrete solver and cooperation checks also treat sources disabled at solver construction as inactive. Create a fresh solver after enabling or disabling a source.
 
 | `crossing` | Event |
 | --- | --- |
@@ -75,6 +77,6 @@ The default extras show individual progress fractions in source order for requir
 - The horizon and gem flag select the analysis objective. They do not change environment termination or impose a time limit. If a training wrapper truncates episodes, handle bootstrapping or the terminal potential consistently.
 - Required shaping expects a fixed configuration. Random starts and random laser colours are rejected. Rebuild the environment after editing the world. For standalone queries, construct a new solver after resampling or changing any source. Repeated queries on one solver reuse results.
 - The analysis inherits the discrete SAT solver's modelling constraints, including unique agent colours and the exclusion of plans that rely on a lift being cancelled by an occupied destination. A proof applies to the plans represented by this solver.
-- Exact-length solving is unchanged. For crossing queries the solver allows agents to idle at exits after winning, covering shorter plans in one formula. It checks feasibility, uses a winning plan to bound each count, and minimises the counts under temporary SAT assumptions.
+- Exact-length solving is unchanged. For crossing queries the solver allows agents to idle at exits after winning, covering shorter plans in one formula. It checks feasibility, uses a winning plan to bound each count, and minimizes the counts under temporary SAT assumptions.
 
 See the [six-level benchmark](required-crossings-benchmark.md) for timings and team counts. To measure fresh calls in a release build, run `timeout 60 python examples/required_crossings.py --crossing entry --t-max 30 --repeats 3`. The script excludes imports and world construction and includes solver construction.

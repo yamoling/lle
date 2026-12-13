@@ -172,6 +172,11 @@ class RequiredCrossings:
         Individual obligations as (agent ID, laser ID) pairs.
         """
     def __eq__(self, other: builtins.object, /) -> builtins.bool: ...
+    def __new__(cls, minimum_crossings: typing.Mapping[builtins.int, builtins.int], minimum_crossings_per_agent: typing.Mapping[tuple[builtins.int, builtins.int], builtins.int]) -> RequiredCrossings: ...
+    def __getnewargs__(self) -> tuple[builtins.dict[builtins.int, builtins.int], builtins.dict[tuple[builtins.int, builtins.int], builtins.int]]:
+        r"""
+        The two count maps fully determine the immutable result, including optional sources.
+        """
     def __repr__(self) -> builtins.str: ...
 
 @typing.final
@@ -347,7 +352,7 @@ class Solver:
         # Raises
         - `ValueError`: if two agents share a colour.
         """
-    def required_crossings(self, *, crossing: builtins.str = 'entry', collect_gems: builtins.bool = False) -> typing.Optional[RequiredCrossings]:
+    def required_crossings(self, *, crossing: typing.Literal['entry', 'traversal', 'cooperative'] = "entry", collect_gems: builtins.bool = False) -> typing.Optional[RequiredCrossings]:
         r"""
         Return the independent minima for all wins through the solver horizon, or None.
         """

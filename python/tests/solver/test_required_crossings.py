@@ -1,5 +1,6 @@
 """Check independent crossing minima against every winning trajectory of tiny worlds."""
 
+import pickle
 from collections.abc import Iterator
 from itertools import groupby, pairwise, product
 
@@ -178,11 +179,32 @@ def test_team_minimum_can_exceed_sum_of_individual_minima():
 
 def test_disabled_source_is_safe_and_has_no_obligation():
     world = World("@ @ X\nL2E . .\n@ @ S0")
+    assert lle.solve(world, 2) is None
     world.laser_sources[0].disable()
+    world.reset()
+    assert lle.solve(world, 2) is not None
+    assert lle.characterize(world, 2).is_independent()
     result = lle.required_crossings(world, 2)
     assert result is not None
     assert result.minimum_crossings == {0: 0}
     assert result.minimum_crossings_per_agent == {(0, 0): 0}
+
+
+def test_disabling_the_only_barrier_removes_the_need_for_cooperation():
+    world = World(OWNER_PROTECTED)
+    assert lle.is_cooperative(world, 2)
+    world.laser_sources[0].disable()
+    assert lle.solve(world, 2, mode="no-cooperation") is not None
+    assert not lle.is_cooperative(world, 2)
+
+
+def test_required_crossings_pickle_round_trip():
+    original = lle.required_crossings(World(INTERCHANGEABLE), 4)
+    assert original is not None
+    restored = pickle.loads(pickle.dumps(original))
+    assert restored == original
+    assert restored.required_lasers == {0}
+    assert restored.minimum_crossings_per_agent == {(0, 0): 0, (1, 0): 0}
 
 
 def test_invalid_crossing_mode():

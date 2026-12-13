@@ -65,7 +65,7 @@ impl ClauseGenerator {
                     let avoid: Vec<_> = events.iter().map(|lit| -lit).collect();
                     assert!(!sat.solve(&avoid)?, "agent {agent} can avoid source {id}");
                 }
-                let minimum = minimise(
+                let minimum = minimize(
                     &mut sat,
                     &mut engine.pool,
                     &events,
@@ -80,7 +80,7 @@ impl ClauseGenerator {
             }
             // Every win meets all individual lower bounds. Interchangeable agents may
             // nevertheless have to perform more crossings collectively.
-            let minimum = minimise(&mut sat, &mut engine.pool, &team, &witness, lower)?;
+            let minimum = minimize(&mut sat, &mut engine.pool, &team, &witness, lower)?;
             result.minimum_crossings.insert(id, minimum);
         }
         Ok(Some(result))
@@ -135,7 +135,7 @@ impl ClauseEngine {
 /// implications: a true prefix count forces its threshold literal, and if the count is
 /// smaller, assigning all threshold literals their exact values satisfies the counter.
 /// None of these definitions restricts a later query after its assumption is released.
-fn minimise(
+fn minimize(
     sat: &mut SatSolver,
     pool: &mut VarPool,
     events: &[Literal],
