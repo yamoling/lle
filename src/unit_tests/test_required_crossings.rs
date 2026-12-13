@@ -44,3 +44,20 @@ fn unsolvable_is_distinct_from_no_requirements() {
     assert!(result.minimum_crossings.is_empty());
     assert!(result.minimum_crossings_per_agent.is_empty());
 }
+
+#[test]
+fn full_beam_separates_only_when_every_exit_is_across_it() {
+    for (top, expected) in [("@ S0 S1", 1), ("X S0 S1", 0)] {
+        let map = format!("{top}\nL0E . .\n@ X X");
+        let world = World::try_from(map.as_str()).unwrap();
+        let mut solver = Solver::new(&world, 4).unwrap();
+        // Agent 0 may take the nearby exit after helping agent 1 across.
+        for mode in [Crossing::Entry, Crossing::Traversal] {
+            let result = solver.required_crossings(mode, false).unwrap().unwrap();
+            assert_eq!(
+                result.minimum_crossings_per_agent[&(0, 0)],
+                if mode == Crossing::Entry { 1 } else { expected }
+            );
+        }
+    }
+}

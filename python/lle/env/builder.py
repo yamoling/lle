@@ -108,6 +108,8 @@ class Builder:
         zero at termination. Extras are fractions of individual quotas fulfilled, zero where
         an agent has no quota, followed by shared progress for sources with a team remainder.
         Joint mode flattens the individual rows before appending shared progress once.
+        The potential depends on crossing history. Extras omit the entry side and help
+        received during an unfinished traversal. With extras disabled, progress is hidden too.
 
         Raises `ValueError` if required mode has no winning plan, no horizon, or random
         starts or laser colours. The three keyword-only options apply only to required mode.

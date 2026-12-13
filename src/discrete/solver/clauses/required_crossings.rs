@@ -59,6 +59,12 @@ impl ClauseGenerator {
             let mut lower = 0;
             for (agent, events) in agents.into_iter().enumerate() {
                 let forced = engine.separates_exits(index, agent, crossing);
+                // In unit tests, independently check each geometric proof against SAT.
+                #[cfg(test)]
+                if forced {
+                    let avoid: Vec<_> = events.iter().map(|lit| -lit).collect();
+                    assert!(!sat.solve(&avoid)?, "agent {agent} can avoid source {id}");
+                }
                 let minimum = minimise(
                     &mut sat,
                     &mut engine.pool,
@@ -140,7 +146,11 @@ fn minimise(
         .iter()
         .filter(|&&lit| witness[lit.unsigned_abs() as usize - 1] == lit)
         .count();
-    debug_assert!(lower <= upper);
+    // A concrete winning witness always takes precedence over a shortcut.
+    // If a bound ever contradicts one, fall back to the full search.
+    if lower > upper {
+        lower = 0;
+    }
     if lower == upper {
         return Ok(lower);
     }

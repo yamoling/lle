@@ -160,3 +160,15 @@ def test_three_beams_at_one_cell(mode: Crossing, rewards: list[float]):
     steps = [env.step([a]) for a in (E, E, S)]
     assert [step.reward.item() for step in steps] == rewards
     assert [step.obs.extras.item() for step in steps] == [int(mode == "entry"), 1, 1]
+
+
+def test_plain_pbrs_restore_starts_at_restored_positions():
+    env = lle.from_str(BARRIER).pbrs(gamma=1).build()
+    env.reset()
+    assert env.step([S, S]).reward.item() == 1
+    env.set_state(WorldState([(0, 1), (0, 2)], []))
+    np.testing.assert_array_equal(env.get_observation().extras, [[0], [0]])
+    assert env.step([S, S]).reward.item() == 1
+    env.set_state(WorldState([(1, 1), (1, 2)], []))
+    np.testing.assert_array_equal(env.get_observation().extras, [[1], [1]])
+    assert env.step([WAIT, WAIT]).reward.item() == 0

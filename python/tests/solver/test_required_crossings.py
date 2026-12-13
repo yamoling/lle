@@ -1,11 +1,12 @@
 """Check independent crossing minima against every winning trajectory of tiny worlds."""
 
 from collections.abc import Iterator
-from itertools import groupby, product
+from itertools import groupby, pairwise, product
 
 import lle
 import pytest
 from lle import World, WorldState
+from lle.env.required_lasers import _BeamProgress
 from lle.solver import Crossing, Solver
 from lle.tiles import LaserSource
 
@@ -113,6 +114,8 @@ def count_events(world: World, source: LaserSource, agent: int, trace: list[Worl
     "layout, horizon, gems",
     [
         pytest.param("S0 X", 1, False, id="no-lasers"),
+        pytest.param("@ S0 X\nL0E . .\n@ X @", 3, False, id="full-beam-but-near-exit"),
+        pytest.param("@ @ L0S @ @ @\nL0E S0 . . . L0W\n@ @ @ X @ @", 3, False, id="triple-intersection"),
         pytest.param(START_ON_GEM, 1, True, id="gem-at-start"),
         pytest.param("S0 X", 0, False, id="zero-horizon"),
         pytest.param("L0E @\nS0 X", 1, False, id="empty-beam"),
@@ -138,10 +141,20 @@ def test_all_modes_match_world_replay(layout: str, horizon: int, gems: bool):
     solver = Solver(world, horizon)
     agents = range(world.n_agents)
     sources = world.laser_sources
-    wins = [
-        {(a, s.laser_id): count_events(world, s, a, trace) for s in sources for a in agents}
-        for trace in winning_traces(world, horizon, gems)
-    ]
+    wins = []
+    for trace in winning_traces(world, horizon, gems):
+        counts = {(a, s.laser_id): count_events(world, s, a, trace) for s in sources for a in agents}
+        wins.append(counts)
+        # Compare the online reward tracker with the independent whole-trace reference.
+        # Non-binding quotas ensure extra crossings beyond the minima are also tested.
+        for source in sources:
+            progress = _BeamProgress(world, source, [horizon] * world.n_agents, horizon * world.n_agents)
+            for index, mode in enumerate(MODES):
+                progress.reset()
+                for before, after in pairwise(trace):
+                    boxes = {p for p, present in zip(after.boxes_positions, after.boxes_present) if present}
+                    progress.advance(mode, before.agents_positions, after.agents_positions, boxes)
+                assert progress.completed == [counts[a, source.laser_id][index] for a in agents]
     for index, mode in enumerate(MODES):
         result = solver.required_crossings(crossing=mode, collect_gems=gems)
         if not wins:
@@ -192,3 +205,15 @@ def test_reuse_across_objectives_and_standard_solving():
         assert result is not None and result.minimum_crossings == {0: expected}
         plan = solver.find_shortest(collect_gems=gems)
         assert plan is not None and len(plan) == (5 if gems else 1)
+
+
+def test_documented_level_six_minima():
+    solver = Solver(World.level(6), 30)
+    exits = solver.required_crossings()
+    gems = solver.required_crossings(collect_gems=True)
+    assisted = solver.required_crossings(crossing="cooperative", collect_gems=True)
+    assert exits is not None and exits.minimum_crossings == {0: 0, 1: 4, 2: 4}
+    assert gems is not None and gems.minimum_crossings == {0: 2, 1: 4, 2: 5}
+    assert gems.required_lasers == {0, 1, 2}
+    assert gems.minimum_crossings_per_agent[2, 0] == 2
+    assert assisted is not None and assisted.minimum_crossings == {0: 0, 1: 3, 2: 3}
