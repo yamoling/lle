@@ -75,4 +75,4 @@ The default extras show individual progress fractions in source order for requir
 - The analysis inherits the discrete SAT solver's modelling constraints, including unique agent colours and the exclusion of plans that rely on a lift being cancelled by an occupied destination. A proof applies to the plans represented by this solver.
 - Exact-length solving is unchanged. For crossing queries the solver allows agents to idle at exits after winning, covering shorter plans in one formula. It checks feasibility, uses a winning plan to bound each count, and minimises the counts under temporary SAT assumptions.
 
-To measure fresh calls in a release build, run `timeout 60 python examples/required_crossings.py --crossing entry --t-max 30 --repeats 3`. The script excludes imports and world construction and includes solver construction.
+See the [six-level benchmark](required-crossings-benchmark.md) for timings and team counts. To measure fresh calls in a release build, run `timeout 60 python examples/required_crossings.py --crossing entry --t-max 30 --repeats 3`. The script excludes imports and world construction and includes solver construction.
