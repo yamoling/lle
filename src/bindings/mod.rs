@@ -114,6 +114,7 @@ mod lle {
         clauses.add_class::<super::solver::PySolveMode>()?;
         clauses.add_class::<super::solver::PySatSolver>()?;
         clauses.add_class::<super::solver::PySolver>()?;
+        clauses.add_class::<super::solver::PyRequiredCrossings>()?;
         sys_modules.set_item("lle.solver.clauses", &clauses)?;
 
         // Same trick for the continuous engine: `lle.continuous` is a regular Python package

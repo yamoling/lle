@@ -129,7 +129,10 @@ impl ClauseEngine {
     /// no position forces.
     ///
     /// [`DeltaStream`]: crate::solver::DeltaStream
-    pub(super) fn no_early_termination(&mut self, t: usize) -> Vec<Clause> {
+    pub(in crate::discrete::solver::clauses) fn no_early_termination(
+        &mut self,
+        t: usize,
+    ) -> Vec<Clause> {
         if t == 0 {
             return Vec::new();
         }

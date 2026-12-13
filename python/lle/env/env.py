@@ -195,8 +195,9 @@ class LLE(DiscreteMARLEnv):
             world_state = state
         else:
             world_state = self._state_generator.to_world_state(state.data)
-        self.reward_strategy.reset()
         events = self.world.set_state(world_state)
+        # A restore starts a fresh shaping history at the restored positions.
+        self.reward_strategy.reset()
         self.reward_strategy.compute_reward(events)
         self.done = self.compute_done()
 

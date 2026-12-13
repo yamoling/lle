@@ -124,6 +124,24 @@ worlds = list(lle.generate(width=5, height=5, n_agents=2).clustered().lasers(2).
 See the [`examples/`](examples) folder for runnable scripts and the
 [documentation](https://yamoling.github.io/lle/) for the full API.
 
+### Required laser crossings
+
+Find the minimum team and per-agent counts over every win within the episode horizon.
+Choose beam entries, complete traversals or traversals enabled by another agent.
+
+```python
+import lle
+
+result = lle.required_crossings(lle.World.level(6), t_max=30, collect_gems=True)
+assert result is not None
+print(result.minimum_crossings)  # {0: 2, 1: 4, 2: 5}
+
+env = lle.level(6).pbrs(lasers_to_reward="required", t_max=30, collect_gems=True).build()
+```
+
+See [required crossings](docs/required-crossings.md) for the event definitions, assumptions,
+reward calculation and benchmarking example.
+
 ## Citing our work
 
 The environment has been presented at [EWRL 2023](https://openreview.net/pdf?id=IPfdjr4rIs) and at

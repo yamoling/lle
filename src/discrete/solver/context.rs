@@ -84,6 +84,7 @@ pub struct LaserSourceInfo {
     /// the beam can then only be blocked by boxes.
     pub owner: Option<usize>,
     pub laser_id: usize,
+    pub horizontal: bool,
     /// Beam tiles, in order, starting right after the source tile.
     pub path: Vec<Position>,
 }
@@ -294,7 +295,8 @@ impl ConstraintContext {
             let d = source.direction();
             let mut prev = pos;
             let mut path = Vec::new();
-            while let Ok(current) = prev + d
+            while source.is_enabled()
+                && let Ok(current) = prev + d
                 && current.i < height
                 && current.j < width
                 && !walls.contains(&current)
@@ -307,6 +309,7 @@ impl ConstraintContext {
                     .iter()
                     .position(|&colour| colour == source.colour()),
                 laser_id: source.laser_id(),
+                horizontal: d.delta().0 == 0,
                 path,
             });
         }

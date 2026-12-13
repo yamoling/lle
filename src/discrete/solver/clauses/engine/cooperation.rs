@@ -198,7 +198,7 @@ impl ClauseEngine {
 
     /// For every tile of source `s`'s path, a literal for "a box stands on an earlier tile of the
     /// beam at `t`", or `None` when no box can. A box on a void is destroyed and blocks nothing.
-    fn box_upstream(
+    pub(super) fn box_upstream(
         &mut self,
         s: usize,
         t: usize,
@@ -366,7 +366,7 @@ impl ClauseEngine {
 }
 
 /// A fresh literal defined as the conjunction of `lits`.
-fn and(pool: &mut VarPool, lits: &[Literal], clauses: &mut Vec<Clause>) -> Literal {
+pub(super) fn and(pool: &mut VarPool, lits: &[Literal], clauses: &mut Vec<Clause>) -> Literal {
     let and = pool.aux();
     for &lit in lits {
         clauses.push(implies(and, lit));

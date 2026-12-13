@@ -6,9 +6,9 @@ Clause generation and SAT solving (CaDiCaL) both happen in Rust: the clauses nev
 from typing import Literal
 
 from ..world import Action, World
-from .clauses import SatSolver, SolveMode
+from .clauses import RequiredCrossings, SatSolver, SolveMode
 from .clauses import Solver as _RustSolver
-from .types import SolveModeLiteral
+from .types import Crossing, SolveModeLiteral
 
 
 def _default_t_max(world: World) -> int:
@@ -70,6 +70,29 @@ class Solver:
         plan = self._solver.solve(path_length, mode=_parse_mode(mode), collect_gems=collect_gems, shuffle=shuffle)
         return _to_plan(plan)
 
+    def required_crossings(self, *, crossing: Crossing = "entry", collect_gems: bool = False) -> RequiredCrossings | None:
+        """Minimise crossing counts over **all** wins of at most `t_max` steps.
+
+        Each source and each (agent, source) pair is minimised independently. The team
+        minimum may exceed the sum of the individual minima when agents can exchange roles.
+        Zero means optional. Return `None` if no winning plan exists within the horizon.
+
+        A win gets every agent to an exit alive and, if `collect_gems`, collects every gem.
+        The solver uses the sampled starts and laser configuration at construction time.
+        Results are cached for this solver. Construct a new solver after changing the world.
+
+        Events use positions after each step, including cells protected by a blocker.
+
+        - `"entry"` counts transitions from outside the beam onto it, including by its owner.
+        - `"traversal"` counts visits that enter and leave on opposite perpendicular sides
+          on the beam's floor. Waiting and walking along the beam preserve the visit.
+        - `"cooperative"` counts traversals by a non-owner who needed the owner's help
+          at least once during the visit. A box alone does not count as help.
+
+        Starting on the beam counts as neither an entry nor the start of a traversal.
+        """
+        return self._solver.required_crossings(crossing=crossing, collect_gems=collect_gems)
+
     def find_shortest(
         self,
         mode: SolveModeLiteral | str | SolveMode = "standard",
@@ -123,6 +146,22 @@ def solve(
         collect_gems=collect_gems,
         shuffle=shuffle,
     )
+
+
+def required_crossings(world: World, t_max: int, *, crossing: Crossing = "entry", collect_gems: bool = False) -> RequiredCrossings | None:
+    r"""Return the team and individual minima over all winning plans of at most `t_max` steps.
+
+    See `Solver.required_crossings` for the event definitions. A result with no required
+    lasers means the world is solvable. `None` means there is no win within the horizon.
+
+    >>> world = World("X L0S @\nS0 . G")
+    >>> result = required_crossings(world, 6, collect_gems=True)
+    >>> result.minimum_crossings
+    {0: 2}
+    """
+    if t_max < 0:
+        raise ValueError(f"t_max must be non-negative, got {t_max}.")
+    return Solver(world, t_max).required_crossings(crossing=crossing, collect_gems=collect_gems)
 
 
 def solve_model(clauses: list[list[int]], *, assumptions: list[int] | None = None) -> list[int] | None:

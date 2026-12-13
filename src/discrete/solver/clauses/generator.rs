@@ -24,11 +24,13 @@ type LiteralBuffer = StepBuffer<Literal>;
 /// reads them without remembering how far it got; [`Self::start_delta_stream`] (see
 /// [`super::DeltaStream`]) opens a session that does remember, for incremental SAT solving.
 pub struct ClauseGenerator {
-    engine: ClauseEngine,
+    pub(super) engine: ClauseEngine,
     /// Cheap immutable world counts, used to normalize structurally impossible modes.
     layout: LayoutFacts,
     /// Movement constraints shared by every solve mode.
     movements: ClauseBuffer,
+    /// Exclude wins before the requested step for exact-length queries.
+    termination: ClauseBuffer,
     /// Laser constraints with beam activation.
     lasers: ClauseBuffer,
     /// Shared `help(h, b, t)` clauses encoding for all tracked help pairs.
@@ -63,6 +65,7 @@ impl ClauseGenerator {
             layout: LayoutFacts::new(world, &engine),
             engine,
             movements: StepBuffer::new(ClauseEngine::generate_movement_clauses, capacity),
+            termination: StepBuffer::new(ClauseEngine::no_early_termination, capacity),
             lasers: StepBuffer::new(ClauseEngine::generate_laser_clauses, capacity),
             help: StepBuffer::new(ClauseEngine::generate_help_clauses, capacity),
             sequences: ParameterizedStepBuffer::new(
@@ -118,6 +121,16 @@ impl ClauseGenerator {
         (clauses, assumptions)
     }
 
+    /// All winning lengths through `t` in one formula. Once all agents reach exits they can
+    /// only stay there. Padding a win with these idle steps neither collects gems nor changes
+    /// any crossing count. Omit only the exact-length termination blockers.
+    pub(super) fn bounded_wins(&mut self, t: usize, collect_gems: bool) -> Vec<Clause> {
+        let mut clauses: Vec<_> = self.movements.gather_until(&mut self.engine, t).collect();
+        clauses.extend(self.lasers.gather_until(&mut self.engine, t));
+        clauses.extend(self.engine.objective(t, collect_gems));
+        clauses
+    }
+
     /// Step-indexed clauses (`requirements`' subset of movements/lasers/help/step family) for the
     /// inclusive range `start..=t`.
     ///
@@ -135,6 +148,7 @@ impl ClauseGenerator {
             .movements
             .gather_range(&mut self.engine, start, t)
             .collect();
+        clauses.extend(self.termination.gather_range(&mut self.engine, start, t));
         if requirements.lasers {
             clauses.extend(self.lasers.gather_range(&mut self.engine, start, t));
         }

@@ -2,6 +2,7 @@ mod boxes;
 mod clause_engine;
 mod convergence;
 mod cooperation;
+mod crossings;
 mod divergence;
 mod gems;
 mod interdependence;

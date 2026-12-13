@@ -6,6 +6,7 @@ from lle import world
 import typing
 __all__ = [
     "ClauseGenerator",
+    "RequiredCrossings",
     "SatSolver",
     "SolveMode",
     "Solver",
@@ -143,6 +144,35 @@ class ClauseGenerator:
         # Raises:
         - `ValueError`: if the model does not encode a coherent sequence of moves.
         """
+
+@typing.final
+class RequiredCrossings:
+    r"""
+    Independent minima over all winning plans through the selected horizon.
+    Keys are source IDs, not colours. The dictionaries include optional events with count zero.
+    """
+    @property
+    def minimum_crossings(self) -> builtins.dict[builtins.int, builtins.int]:
+        r"""
+        Minimum total number of crossings per laser ID.
+        """
+    @property
+    def minimum_crossings_per_agent(self) -> builtins.dict[tuple[builtins.int, builtins.int], builtins.int]:
+        r"""
+        Minimum number of crossings per (agent ID, laser ID) pair.
+        """
+    @property
+    def required_lasers(self) -> builtins.set[builtins.int]:
+        r"""
+        Sources that someone must cross, even when the agents are interchangeable.
+        """
+    @property
+    def required_agent_laser_pairs(self) -> builtins.set[tuple[builtins.int, builtins.int]]:
+        r"""
+        Individual obligations as (agent ID, laser ID) pairs.
+        """
+    def __eq__(self, other: builtins.object, /) -> builtins.bool: ...
+    def __repr__(self) -> builtins.str: ...
 
 @typing.final
 class SatSolver:
@@ -316,6 +346,10 @@ class Solver:
         
         # Raises
         - `ValueError`: if two agents share a colour.
+        """
+    def required_crossings(self, *, crossing: builtins.str = 'entry', collect_gems: builtins.bool = False) -> typing.Optional[RequiredCrossings]:
+        r"""
+        Return the independent minima for all wins through the solver horizon, or None.
         """
     def solve(self, path_length: builtins.int, mode: typing.Literal['standard', 'no-cooperation', 'no-asymmetric', 'no-mutual', 'no-fully-coupled', 'no-sequence', 'no-interdependence', 'no-convergence', 'no-divergence'] | builtins.str | SolveMode | None = None, collect_gems: builtins.bool = False, shuffle: builtins.bool = False) -> typing.Optional[builtins.list[builtins.list[world.Action]]]:
         r"""

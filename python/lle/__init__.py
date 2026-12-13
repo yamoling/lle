@@ -262,7 +262,7 @@ from .agent import Agent
 from .env import LLE
 from .generator import generate, GeneratorBuilder
 from .observations import ObservationType
-from .solver import solve
+from .solver import RequiredCrossings, required_crossings, solve
 from .types import AgentId, Colour, LaserId, Position
 from .world import Action, EventType, World, WorldEvent, WorldState
 from .characterization import is_cooperative, characterize, is_asymmetric, is_sequential, is_convergent, is_divergent
@@ -302,6 +302,8 @@ __all__ = [
     "from_str",
     "level",
     "solve",
+    "required_crossings",
+    "RequiredCrossings",
     "is_cooperative",
     "is_asymmetric",
     "is_sequential",
