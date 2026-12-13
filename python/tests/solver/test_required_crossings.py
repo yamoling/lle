@@ -48,6 +48,12 @@ levers = [{ group_id = 0, position = { i = 0, j = 2, k = 1 }, on = true }]
 starts = [{ i = 0, j = 1, k = 0 }]
 '''
 
+START_ON_GEM = """
+world_string = "G X"
+[[agents]]
+starts = [{ i = 0, j = 0, k = 0 }]
+"""
+
 GEM_RETURN = "X L0S @\nS0 . G"
 DETOUR = "S0 . . .\nL0E . @ .\nX . . ."
 MODES: tuple[Crossing, ...] = ("entry", "traversal", "cooperative")
@@ -107,6 +113,7 @@ def count_events(world: World, source: LaserSource, agent: int, trace: list[Worl
     "layout, horizon, gems",
     [
         pytest.param("S0 X", 1, False, id="no-lasers"),
+        pytest.param(START_ON_GEM, 1, True, id="gem-at-start"),
         pytest.param("S0 X", 0, False, id="zero-horizon"),
         pytest.param("L0E @\nS0 X", 1, False, id="empty-beam"),
         pytest.param("@ @ X\nL2E # .\n@ @ S0", 3, False, id="ownerless-beam"),

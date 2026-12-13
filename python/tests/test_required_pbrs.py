@@ -149,3 +149,14 @@ def test_required_configuration_errors():
         [[agents]]
         start_positions = [{}]
         """).pbrs(lasers_to_reward="required", t_max=3)
+
+
+@pytest.mark.parametrize(("mode", "rewards"), [("entry", [0.5, 0, 2]), ("traversal", [0, 0.5, 2])])
+def test_three_beams_at_one_cell(mode: Crossing, rewards: list[float]):
+    # Crossing the vertical beam while following both horizontal beams.
+    layout = "@ @ L0S @ @ @\nL0E S0 . . . L0W\n@ @ @ X @ @"
+    env = lle.from_str(layout).pbrs(lasers_to_reward="required", t_max=3, gamma=1, crossing=mode).build()
+    env.reset()
+    steps = [env.step([a]) for a in (E, E, S)]
+    assert [step.reward.item() for step in steps] == rewards
+    assert [step.obs.extras.item() for step in steps] == [int(mode == "entry"), 1, 1]

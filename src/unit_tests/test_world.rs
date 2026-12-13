@@ -2654,3 +2654,16 @@ fn test_a_button_press_powers_its_group_until_the_next_step() {
     world.step(&[Action::Stay]).unwrap();
     assert!(world.powered_groups().is_empty());
 }
+
+#[test]
+fn lasers_lists_every_source_at_a_four_way_intersection() {
+    let world = World::try_from("@ @ L0S @ @\nL0E S0 . . L0W\n@ X L0N @ @").unwrap();
+    let mut ids: Vec<_> = world
+        .lasers()
+        .into_iter()
+        .filter(|(pos, _)| *pos == (1, 2))
+        .map(|(_, laser)| laser.laser_id())
+        .collect();
+    ids.sort_unstable();
+    assert_eq!(ids, [0, 1, 2, 3]);
+}

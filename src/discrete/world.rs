@@ -378,13 +378,12 @@ impl World {
     pub fn lasers(&self) -> Vec<(Position, &Laser)> {
         let mut lasers = vec![];
         for pos in &self.lasers_positions {
-            if let Tile::Laser(laser) = self.grid.at(pos) {
+            // Every intersecting beam wraps the preceding tile, including when
+            // opposing sources and a perpendicular beam occupy the same cell.
+            let mut tile = self.grid.at(pos);
+            while let Tile::Laser(laser) = tile {
                 lasers.push((*pos, laser));
-                if let Tile::Laser(wrapped) = laser.wrapped() {
-                    lasers.push((*pos, wrapped));
-                }
-            } else {
-                unreachable!()
+                tile = laser.wrapped();
             }
         }
         lasers
