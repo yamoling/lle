@@ -229,13 +229,23 @@ def test_reuse_across_objectives_and_standard_solving():
         assert plan is not None and len(plan) == (5 if gems else 1)
 
 
+def test_default_crossing_ignores_a_visit_ending_on_the_beam():
+    from lle.solver.clauses import Solver as RustSolver
+
+    world = World("S0 @\nX L0W")
+    for result in (lle.required_crossings(world, 1), Solver(world, 1).required_crossings(), RustSolver(world, 1).required_crossings()):
+        assert result is not None and result.minimum_crossings == {0: 0}
+    entries = lle.required_crossings(world, 1, crossing="entry")
+    assert entries is not None and entries.minimum_crossings == {0: 1}
+
+
 def test_documented_level_six_minima():
     solver = Solver(World.level(6), 30)
     exits = solver.required_crossings()
     gems = solver.required_crossings(collect_gems=True)
     assisted = solver.required_crossings(crossing="cooperative", collect_gems=True)
     assert exits is not None and exits.minimum_crossings == {0: 0, 1: 4, 2: 4}
-    assert gems is not None and gems.minimum_crossings == {0: 2, 1: 4, 2: 5}
+    assert gems is not None and gems.minimum_crossings == {0: 2, 1: 4, 2: 4}
     assert gems.required_lasers == {0, 1, 2}
     assert gems.minimum_crossings_per_agent[2, 0] == 2
     assert assisted is not None and assisted.minimum_crossings == {0: 0, 1: 3, 2: 3}

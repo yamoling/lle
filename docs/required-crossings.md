@@ -13,7 +13,7 @@ gems = solver.required_crossings(collect_gems=True)
 assert exits is not None and gems is not None
 
 print(exits.minimum_crossings)  # {0: 0, 1: 4, 2: 4}
-print(gems.minimum_crossings)   # {0: 2, 1: 4, 2: 5}
+print(gems.minimum_crossings)   # {0: 2, 1: 4, 2: 4}
 print(gems.required_lasers)     # {0, 1, 2}
 print(gems.minimum_crossings_per_agent[2, 0])  # 2
 
@@ -37,12 +37,14 @@ Each minimum has its own proof. A single plan need not attain all minima at once
 
 ## Choosing the event
 
+The default `"traversal"` tracks passage through a bottleneck. Stepping onto a beam and retreating to the same side leaves the agent on the original side of the bottleneck, so it earns no progress. On level 6 with all gems, source 2 requires five entries but only four complete traversals. The solver computes quotas and the reward tracker records progress using the same event.
+
 The solver and shaping strategy compare positions before and after each joint action. An intermediate position on a lift during a step is invisible to both. The beam includes its full geometric span, including tiles protected by a blocker. Disabled sources have zero counts. The discrete solver and cooperation checks also treat sources disabled at solver construction as inactive. Create a fresh solver after enabling or disabling a source.
 
 | `crossing` | Event |
 | --- | --- |
-| `"entry"` (default) | An agent moves from outside the beam onto it. This includes the owner. |
-| `"traversal"` | An agent enters from one perpendicular side and leaves on the opposite side on the same floor. |
+| `"entry"` | An agent moves from outside the beam onto it. This includes the owner. |
+| `"traversal"` (default) | An agent enters from one perpendicular side and leaves on the opposite side on the same floor. |
 | `"cooperative"` | A non-owner completes a traversal and needed the owner's help on at least one step of that visit. An upstream box makes that step unassisted. |
 
 Waiting and moving along a beam preserve a visit. Returning to the entry side ends the visit without completing a traversal. Starting on a beam gives no credit. Ending on it can earn an entry. At an intersection, each source is tracked independently.
@@ -56,7 +58,7 @@ env = lle.level(6).pbrs(
     lasers_to_reward="required",
     t_max=30,
     collect_gems=True,
-    crossing="entry",
+    crossing="traversal",
     gamma=0.99,
     reward_value=0.1,
     with_extras="joint",
@@ -79,4 +81,4 @@ The default extras show individual progress fractions in source order for requir
 - The analysis inherits the discrete SAT solver's modelling constraints, including unique agent colours and the exclusion of plans that rely on a lift being cancelled by an occupied destination. A proof applies to the plans represented by this solver.
 - Exact-length solving is unchanged. For crossing queries the solver allows agents to idle at exits after winning, covering shorter plans in one formula. It checks feasibility, uses a winning plan to bound each count, and minimizes the counts under temporary SAT assumptions.
 
-See the [six-level benchmark](required-crossings-benchmark.md) for timings and team counts. To measure fresh calls in a release build, run `timeout 60 python examples/required_crossings.py --crossing entry --t-max 30 --repeats 3`. The script excludes imports and world construction and includes solver construction.
+See the [six-level benchmark](required-crossings-benchmark.md) for timings and team counts. To measure fresh calls in a release build, run `timeout 60 python examples/required_crossings.py --crossing traversal --t-max 30 --repeats 3`. The script excludes imports and world construction and includes solver construction.

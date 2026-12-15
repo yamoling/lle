@@ -25,7 +25,7 @@ G  @  @
 
 
 def test_required_entries_use_counts_and_stop_at_quota():
-    env = lle.from_str(RETURN).pbrs(lasers_to_reward="required", t_max=8, collect_gems=True, gamma=1).build()
+    env = lle.from_str(RETURN).pbrs(lasers_to_reward="required", t_max=8, collect_gems=True, gamma=1, crossing="entry").build()
     obs, _ = env.reset()
     np.testing.assert_array_equal(obs.extras, [[0]])
     rewards = []
@@ -51,8 +51,14 @@ def test_modes_wait_reverse_and_cross(crossing: Crossing, expected: list[int]):
     assert env.step([S, S]).reward.item() == 3
 
 
+def test_default_shaping_requires_leaving_on_the_opposite_side():
+    env = lle.from_str(BARRIER).pbrs(lasers_to_reward="required", t_max=5, gamma=1).build()
+    env.reset()
+    assert [env.step([a, a]).reward.item() for a in (S, N, S, S)] == [0, 0, 0, 1]
+
+
 def test_individual_credit_cannot_be_filled_by_the_wrong_agent():
-    env = lle.from_str(BARRIER).pbrs(lasers_to_reward="required", t_max=8, gamma=1).build()
+    env = lle.from_str(BARRIER).pbrs(lasers_to_reward="required", t_max=8, gamma=1, crossing="entry").build()
     env.reset()
     assert env.step([S, WAIT]).reward.item() == 0.5
     env.step([N, WAIT])
@@ -88,7 +94,7 @@ def test_team_quota_counts_only_entries_in_excess_of_personal_quotas():
     L0E .  .
     @   G  .
     """
-    env = lle.from_str(layout).pbrs(lasers_to_reward="required", t_max=10, gamma=1, collect_gems=True).build()
+    env = lle.from_str(layout).pbrs(lasers_to_reward="required", t_max=10, gamma=1, collect_gems=True, crossing="entry").build()
     env.reset()
     first = env.step([S, WAIT])
     np.testing.assert_array_equal(first.obs.extras, [[1, 0], [0, 0]])

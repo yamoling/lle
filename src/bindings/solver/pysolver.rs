@@ -121,7 +121,7 @@ impl PySolver {
     }
 
     /// Return the independent minima for all wins through the solver horizon, or None.
-    #[pyo3(signature = (*, crossing="entry", collect_gems=false))]
+    #[pyo3(signature = (*, crossing="traversal", collect_gems=false))]
     fn required_crossings(
         &mut self,
         py: Python,

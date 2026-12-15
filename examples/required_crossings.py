@@ -29,7 +29,7 @@ def benchmark(crossing: Crossing, t_max: int, repeats: int):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--crossing", choices=("entry", "traversal", "cooperative"), default="entry")
+    parser.add_argument("--crossing", choices=("entry", "traversal", "cooperative"), default="traversal")
     parser.add_argument("--t-max", type=int, default=30)
     parser.add_argument("--repeats", type=int, default=3)
     args = parser.parse_args()

@@ -352,7 +352,7 @@ class Solver:
         # Raises
         - `ValueError`: if two agents share a colour.
         """
-    def required_crossings(self, *, crossing: typing.Literal['entry', 'traversal', 'cooperative'] = "entry", collect_gems: builtins.bool = False) -> typing.Optional[RequiredCrossings]:
+    def required_crossings(self, *, crossing: typing.Literal['entry', 'traversal', 'cooperative'] = "traversal", collect_gems: builtins.bool = False) -> typing.Optional[RequiredCrossings]:
         r"""
         Return the independent minima for all wins through the solver horizon, or None.
         """

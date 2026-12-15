@@ -127,14 +127,15 @@ See the [`examples/`](examples) folder for runnable scripts and the
 ### Required laser crossings
 
 Find the minimum team and per-agent counts over every win within the episode horizon.
-Choose beam entries, complete traversals or traversals enabled by another agent.
+By default, the solver and required shaping count complete side-to-side traversals.
+Use `crossing="entry"` for beam entries or `crossing="cooperative"` for assisted traversals.
 
 ```python
 import lle
 
 result = lle.required_crossings(lle.World.level(6), t_max=30, collect_gems=True)
 assert result is not None
-print(result.minimum_crossings)  # {0: 2, 1: 4, 2: 5}
+print(result.minimum_crossings)  # {0: 2, 1: 4, 2: 4}
 
 env = lle.level(6).pbrs(lasers_to_reward="required", t_max=30, collect_gems=True).build()
 ```

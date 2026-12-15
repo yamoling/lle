@@ -70,7 +70,7 @@ class Solver:
         plan = self._solver.solve(path_length, mode=_parse_mode(mode), collect_gems=collect_gems, shuffle=shuffle)
         return _to_plan(plan)
 
-    def required_crossings(self, *, crossing: Crossing = "entry", collect_gems: bool = False) -> RequiredCrossings | None:
+    def required_crossings(self, *, crossing: Crossing = "traversal", collect_gems: bool = False) -> RequiredCrossings | None:
         """Minimize crossing counts over **all** wins of at most `t_max` steps.
 
         Each source and each (agent, source) pair is minimized independently. The team
@@ -84,7 +84,7 @@ class Solver:
         Events use positions after each step, including cells protected by a blocker.
 
         - `"entry"` counts transitions from outside the beam onto it, including by its owner.
-        - `"traversal"` counts visits that enter and leave on opposite perpendicular sides
+        - `"traversal"` (default) counts visits that enter and leave on opposite perpendicular sides
           on the beam's floor. Waiting and walking along the beam preserve the visit.
         - `"cooperative"` counts traversals by a non-owner who needed the owner's help
           at least once during the visit. A box alone does not count as help.
@@ -148,7 +148,7 @@ def solve(
     )
 
 
-def required_crossings(world: World, t_max: int, *, crossing: Crossing = "entry", collect_gems: bool = False) -> RequiredCrossings | None:
+def required_crossings(world: World, t_max: int, *, crossing: Crossing = "traversal", collect_gems: bool = False) -> RequiredCrossings | None:
     r"""Return the team and individual minima over all winning plans of at most `t_max` steps.
 
     See `Solver.required_crossings` for the event definitions. A result with no required

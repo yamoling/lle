@@ -87,7 +87,7 @@ class Builder:
         *,
         t_max: int | None = None,
         collect_gems: bool = False,
-        crossing: Crossing = "entry",
+        crossing: Crossing = "traversal",
     ):
         """
         Add Potential-Based Reward Shaping such that crossing the given lasers (all by default) gives a reward.
@@ -102,7 +102,7 @@ class Builder:
         required by every winning plan within that horizon. The analysis runs once on a fixed
         layout. It does not impose a time limit on the environment. Use `collect_gems=True`
         to require all gems in the analysis. `crossing` selects beam entry (`"entry"`),
-        side-to-side traversal (`"traversal"`) or assisted traversal (`"cooperative"`).
+        side-to-side traversal (`"traversal"`, the default) or assisted traversal (`"cooperative"`).
 
         Required mode uses the negative value of the remaining crossings as its potential,
         zero at termination. Extras are fractions of individual quotas fulfilled, zero where
@@ -135,7 +135,7 @@ class Builder:
             self._env_name = f"{self._env_name}-RequiredPBRS"
             self._reward_strategy = reward
             return self
-        if t_max is not None or collect_gems or crossing != "entry":
+        if t_max is not None or collect_gems or crossing != "traversal":
             raise ValueError('t_max, collect_gems and crossing require lasers_to_reward="required".')
         if lasers_to_reward is None:
             sources = self._world.laser_sources
