@@ -1,6 +1,11 @@
+use std::collections::HashMap;
+
 use rand::seq::SliceRandom;
 
-use super::{Clause, ClauseGenerator, Literal, SatSolver, SolveMode, errors::SolverError};
+use super::{
+    Clause, ClauseGenerator, Crossing, Literal, RequiredCrossings, SatSolver, SolveMode,
+    errors::SolverError,
+};
 use crate::{Action, World};
 
 /// A joint-action plan: one joint action (one action per agent) per step.
@@ -13,6 +18,8 @@ pub type Plan = Vec<Vec<Action>>;
 pub struct Solver {
     generator: ClauseGenerator,
     t_max: usize,
+    /// The world and horizon are fixed. Cache the six possible analyses, including infeasibility.
+    crossings: HashMap<(Crossing, bool), Option<RequiredCrossings>>,
 }
 
 impl Solver {
@@ -22,12 +29,34 @@ impl Solver {
         Ok(Self {
             generator: ClauseGenerator::new(world, t_max)?,
             t_max,
+            crossings: HashMap::new(),
         })
     }
 
     /// A cheap admissible lower bound on the length of any valid plan.
     pub fn solution_lower_bound(&self) -> usize {
         self.generator.solution_lower_bound()
+    }
+
+    /// Minimum team and per-agent crossing counts over all wins through this solver's horizon.
+    /// Returns `None` if no such win exists. The minima are independent across agents and sources.
+    pub fn required_crossings(
+        &mut self,
+        crossing: Crossing,
+        collect_gems: bool,
+    ) -> Result<Option<RequiredCrossings>, SolverError> {
+        if self.t_max < self.solution_lower_bound() {
+            return Ok(None);
+        }
+        let key = (crossing, collect_gems);
+        if let Some(result) = self.crossings.get(&key) {
+            return Ok(result.clone());
+        }
+        let result = self
+            .generator
+            .required_crossings(self.t_max, crossing, collect_gems)?;
+        self.crossings.insert(key, result.clone());
+        Ok(result)
     }
 
     /// Find a plan of exactly `path_length` joint actions, or `None` if there is none.

@@ -1,10 +1,12 @@
-use pyo3::{prelude::*, types::PyAny};
+use std::collections::{BTreeMap, BTreeSet};
+
+use pyo3::{exceptions::PyValueError, prelude::*, types::PyAny};
 use pyo3_stub_gen::derive::{gen_stub_pyclass, gen_stub_pymethods};
 
 use super::pyclause_generator::extract_solve_mode;
 use crate::{
     bindings::{PyAction, PyWorld, pyexceptions::solver_error_to_exception},
-    solver::{Plan, SolveMode, Solver},
+    solver::{Crossing, Plan, RequiredCrossings, SolveMode, Solver},
 };
 
 fn to_py_plan(plan: Option<Plan>) -> Option<Vec<Vec<PyAction>>> {
@@ -13,6 +15,78 @@ fn to_py_plan(plan: Option<Plan>) -> Option<Vec<Vec<PyAction>>> {
             .map(|joint| joint.iter().map(PyAction::from).collect())
             .collect()
     })
+}
+
+type TeamCounts = BTreeMap<usize, usize>;
+type AgentCounts = BTreeMap<(usize, usize), usize>;
+
+/// Independent minima over all winning plans through the selected horizon.
+/// Keys are source IDs, not colours. The dictionaries include optional events with count zero.
+#[gen_stub_pyclass]
+#[pyclass(
+    name = "RequiredCrossings",
+    module = "lle.solver.clauses",
+    frozen,
+    eq,
+    skip_from_py_object
+)]
+#[derive(PartialEq)]
+pub struct PyRequiredCrossings(RequiredCrossings);
+
+#[gen_stub_pymethods]
+#[pymethods]
+impl PyRequiredCrossings {
+    #[new]
+    fn new(minimum_crossings: TeamCounts, minimum_crossings_per_agent: AgentCounts) -> Self {
+        Self(RequiredCrossings {
+            minimum_crossings,
+            minimum_crossings_per_agent,
+        })
+    }
+
+    /// The two count maps fully determine the immutable result, including optional sources.
+    fn __getnewargs__(&self) -> (TeamCounts, AgentCounts) {
+        (self.minimum_crossings(), self.minimum_crossings_per_agent())
+    }
+
+    /// Minimum total number of crossings per laser ID.
+    #[getter]
+    fn minimum_crossings(&self) -> TeamCounts {
+        self.0.minimum_crossings.clone()
+    }
+
+    /// Minimum number of crossings per (agent ID, laser ID) pair.
+    #[getter]
+    fn minimum_crossings_per_agent(&self) -> AgentCounts {
+        self.0.minimum_crossings_per_agent.clone()
+    }
+
+    /// Sources that someone must cross, even when the agents are interchangeable.
+    #[getter]
+    fn required_lasers(&self) -> BTreeSet<usize> {
+        self.0
+            .minimum_crossings
+            .iter()
+            .filter_map(|(&id, &n)| (n > 0).then_some(id))
+            .collect()
+    }
+
+    /// Individual obligations as (agent ID, laser ID) pairs.
+    #[getter]
+    fn required_agent_laser_pairs(&self) -> BTreeSet<(usize, usize)> {
+        self.0
+            .minimum_crossings_per_agent
+            .iter()
+            .filter_map(|(&pair, &n)| (n > 0).then_some(pair))
+            .collect()
+    }
+
+    fn __repr__(&self) -> String {
+        format!(
+            "RequiredCrossings(minimum_crossings={:?}, minimum_crossings_per_agent={:?})",
+            self.0.minimum_crossings, self.0.minimum_crossings_per_agent
+        )
+    }
 }
 
 /// The Rust core of `lle.solver.Solver`: generates the clauses and solves them with CaDiCaL
@@ -44,6 +118,34 @@ impl PySolver {
     #[getter]
     fn solution_lower_bound(&self) -> usize {
         self.inner.solution_lower_bound()
+    }
+
+    /// Return the independent minima for all wins through the solver horizon, or None.
+    #[pyo3(signature = (*, crossing="traversal", collect_gems=false))]
+    fn required_crossings(
+        &mut self,
+        py: Python,
+        #[gen_stub(override_type(
+            type_repr = "typing.Literal['entry', 'traversal', 'cooperative']",
+            imports = ("typing",)
+        ))]
+        crossing: &str,
+        collect_gems: bool,
+    ) -> PyResult<Option<PyRequiredCrossings>> {
+        let kind = match crossing {
+            "entry" => Crossing::Entry,
+            "traversal" => Crossing::Traversal,
+            "cooperative" => Crossing::Cooperative,
+            _ => {
+                return Err(PyValueError::new_err(format!(
+                    "Invalid crossing {crossing:?}. Expected 'entry', 'traversal' or 'cooperative'."
+                )));
+            }
+        };
+        let inner = &mut self.inner;
+        py.detach(|| inner.required_crossings(kind, collect_gems))
+            .map(|result| result.map(PyRequiredCrossings))
+            .map_err(solver_error_to_exception)
     }
 
     /// Find a plan of exactly `path_length` joint actions, or `None` if there is none.

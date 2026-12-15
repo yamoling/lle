@@ -173,7 +173,6 @@ impl ClauseEngine {
         clauses.extend(self.no_overlap(t));
         clauses.extend(self.no_following_conflict(t));
         clauses.extend(self.stays_on_exit(t));
-        clauses.extend(self.no_early_termination(t));
         clauses.extend(self.generate_box_clauses(t));
         clauses
     }
@@ -189,10 +188,8 @@ impl ClauseEngine {
 
     /// Objective clauses for horizon `t`: every agent must be on an exit. Not cached.
     ///
-    /// The objective may only be reached at `t`: the movement clauses of every step forbid the
-    /// all-agents-on-an-exit state at the step before (see
-    /// [`Self::no_early_termination`](super::ClauseEngine::no_early_termination)), so a plan of
-    /// length `t` is never a shorter plan padded with `Stay`s.
+    /// Exact-length queries also include [`Self::no_early_termination`] at each step.
+    /// The bounded crossing analysis omits those blockers to allow earlier wins.
     pub fn objective(&mut self, t: usize, collect_gems: bool) -> Vec<Clause> {
         self.ctx.update(t);
         let mut clauses = if collect_gems {

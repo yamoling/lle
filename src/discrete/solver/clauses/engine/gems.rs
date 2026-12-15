@@ -11,8 +11,8 @@ impl ClauseEngine {
         self.gems
             .iter()
             .map(|gem_pos| {
-                // We exclude tau=0 and tau=t because a gem cannot be on start or exit tiles
-                (1..t)
+                // TOML starts can coincide with gems. At t every agent must be on an exit.
+                (0..t)
                     .cartesian_product(0..self.ctx.n_agents)
                     .filter(|&(tau, agent)| {
                         self.ctx

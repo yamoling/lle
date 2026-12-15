@@ -1,12 +1,14 @@
 from collections.abc import Sequence
-from typing import Literal, Optional
+from typing import Literal
 
 from .. import tiles
 from ..observations import ObservationType, ObservationTypeLiteral
+from ..solver import Crossing, required_crossings
 from ..types import Position
 from ..world import World
 from .env import LLE
 from .extras_generators import ExtraGenerator, LaserSubgoal, MultiGenerator, NoExtras
+from .required_lasers import RequiredLaserExtras, RequiredLaserReward
 from .reward_strategy import MultiObjective, PotentialShapedLLE, SingleObjective
 
 
@@ -68,7 +70,7 @@ class Builder:
         match self._reward_strategy:
             case MultiObjective():
                 return self
-            case PotentialShapedLLE():
+            case PotentialShapedLLE() | RequiredLaserReward():
                 if isinstance(self._reward_strategy.strategy, MultiObjective):
                     return self
                 raise ValueError("Cannot set multi-objective after setting a reward shaping strategy. Call `multi_objective()` first.")
@@ -80,8 +82,12 @@ class Builder:
         self,
         gamma: float = 0.99,
         reward_value: float = 0.5,
-        lasers_to_reward: Optional[Sequence[tiles.LaserSource | Position]] = None,
+        lasers_to_reward: Sequence[tiles.LaserSource | Position] | Literal["required"] | None = None,
         with_extras: bool | Literal["individual", "joint"] = True,
+        *,
+        t_max: int | None = None,
+        collect_gems: bool = False,
+        crossing: Crossing = "traversal",
     ):
         """
         Add Potential-Based Reward Shaping such that crossing the given lasers (all by default) gives a reward.
@@ -92,10 +98,45 @@ class Builder:
           (size `n_agents * n_lasers`, row-major, agent by agent).
         - `False`: no extras.
 
-        @ai-edited
+        Set `lasers_to_reward="required"` and supply `t_max` to shape only the crossings
+        required by every winning plan within that horizon. The analysis runs once on a fixed
+        layout. It does not impose a time limit on the environment. Use `collect_gems=True`
+        to require all gems in the analysis. `crossing` selects beam entry (`"entry"`),
+        side-to-side traversal (`"traversal"`, the default) or assisted traversal (`"cooperative"`).
+
+        Required mode uses the negative value of the remaining crossings as its potential,
+        zero at termination. Extras are fractions of individual quotas fulfilled, zero where
+        an agent has no quota, followed by shared progress for sources with a team remainder.
+        Joint mode flattens the individual rows before appending shared progress once.
+        The potential depends on crossing history. Extras omit the entry side and help
+        received during an unfinished traversal. With extras disabled, progress is hidden too.
+
+        Raises `ValueError` if required mode has no winning plan, no horizon, or random
+        starts or laser colours. The three keyword-only options apply only to required mode.
         """
         if with_extras not in (True, False, "individual", "joint"):
             raise ValueError(f"Invalid value for with_extras: {with_extras!r}")
+        adding_required = isinstance(lasers_to_reward, str)
+        if self._uses_required_shaping or (adding_required and isinstance(self._reward_strategy, PotentialShapedLLE)):
+            raise ValueError("Required laser shaping cannot be combined with another shaping strategy.")
+        if adding_required:
+            if lasers_to_reward != "required":
+                raise ValueError(f"Invalid laser selection: {lasers_to_reward!r}")
+            if t_max is None:
+                raise ValueError("Required laser shaping needs an explicit t_max.")
+            if self._randomize_lasers or any(len(starts) > 1 for starts in self._world.random_start_pos):
+                raise ValueError("Required laser shaping does not support random starts or random laser colours.")
+            requirements = required_crossings(self._world, t_max, collect_gems=collect_gems, crossing=crossing)
+            if requirements is None:
+                raise ValueError(f"No winning plan within t_max={t_max} for the selected objective.")
+            reward = RequiredLaserReward(self._reward_strategy, self._world, gamma, reward_value, crossing, requirements)
+            if with_extras:
+                self.add_extras(RequiredLaserExtras(reward, joint=with_extras == "joint"))
+            self._env_name = f"{self._env_name}-RequiredPBRS"
+            self._reward_strategy = reward
+            return self
+        if t_max is not None or collect_gems or crossing != "traversal":
+            raise ValueError('t_max, collect_gems and crossing require lasers_to_reward="required".')
         if lasers_to_reward is None:
             sources = self._world.laser_sources
         else:
@@ -120,8 +161,14 @@ class Builder:
         )
         return self
 
+    @property
+    def _uses_required_shaping(self):
+        return isinstance(self._reward_strategy, RequiredLaserReward)
+
     def randomize_lasers(self):
         """Randomize the colour of the lasers at each reset."""
+        if self._uses_required_shaping:
+            raise ValueError("Required laser shaping does not support random laser colours.")
         self._randomize_lasers = True
         return self
 
