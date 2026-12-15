@@ -20,17 +20,20 @@ name = "Yannick Molinghen"
 email = "yannick.molinghen@ulb.be"
 
 [dependency-groups]
+test = [
+  "orjson>=3.11.7",
+  "pytest>=9.0.0",
+]
 dev = [
+  { include-group = "test" },
   "basedpyright>=1.39.3",
   "marimo>=0.23.9",
   "matplotlib>=3.10.9",
   "maturin>=1.7.0",
-  "orjson>=3.11.7",
   "pdoc>=16.0.0",
   "pip>=24.2",
   "polars>=1.42.1",
   "pyinstrument>=5.1.2",
-  "pytest>=9.0.0",
   "ruff>=0.15.21",
 ]
 
