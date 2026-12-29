@@ -126,7 +126,7 @@ See the [`examples/`](examples) folder for runnable scripts and the
 
 ### Cooperation profiles with marlcoop
 
-This branch uses the sibling `../marlcoop` checkout for both Cargo and uv. Run `uv sync` with both checkouts present. Existing LLE solving and characterization entry points remain available.
+LLE installs [marlcoop](https://pypi.org/project/marlcoop/) automatically from PyPI. Rust builds use the [marlcoop crate](https://crates.io/crates/marlcoop) from crates.io. Existing LLE solving and characterization entry points remain available.
 
 ```python
 import lle
