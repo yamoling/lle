@@ -1,3 +1,5 @@
+import marlcoop as coop
+
 from .graph import TemporalCooperationGraph
 
 
@@ -7,16 +9,16 @@ class PlanProfile:
 
     @property
     def is_independent(self):
-        return self.graph.is_empty
+        return not self.is_cooperative
 
     @property
     def is_cooperative(self):
-        return not self.graph.is_empty
+        return self.graph.satisfies(coop.coop())
 
     @property
     def is_asymmetric(self):
         """Whether the trajectory has a help edge whose helper is never helped."""
-        return self.graph.has_asymmetric_edge()
+        return self.graph.satisfies(coop.asym())
 
     @property
     def is_mutual(self):
@@ -53,7 +55,7 @@ class PlanProfile:
         """
         if length < 2:
             raise ValueError("A sequence must have at least 2 edges")
-        return self.graph.longest_trail_length() >= length
+        return self.graph.satisfies(coop.seq(length))
 
     def is_convergent(self, k: int = 2) -> bool:
         """
@@ -64,9 +66,7 @@ class PlanProfile:
         """
         if k < 2:
             raise ValueError(f"Convergence requires at least 2 distinct helpers, got {k}.")
-        if k >= self.graph.n_vertices:
-            return False
-        return self.graph.max_distinct_helpers() >= k
+        return self.graph.satisfies(coop.conv(k))
 
     def is_divergent(self, k: int = 2) -> bool:
         """Whether one helper helps at least `k` distinct agents.
@@ -76,10 +76,8 @@ class PlanProfile:
         """
         if k < 2:
             raise ValueError(f"Divergence requires at least 2 distinct beneficiaries, got {k}.")
-        if k >= self.graph.n_vertices:
-            return False
-        return self.graph.max_distinct_beneficiaries() >= k
+        return self.graph.satisfies(coop.div(k))
 
     def is_interdependent(self, n_agents: int = 2) -> bool:
         """Return whether any closed trail has support `n_agents`."""
-        return self.graph.has_closed_trail_of_order(n_agents)
+        return n_agents >= 2 and self.graph.satisfies(coop.inter(n_agents))

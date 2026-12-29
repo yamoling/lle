@@ -1,11 +1,12 @@
 from __future__ import annotations
 
-from .clauses import SolveMode
+from .clauses import RequiredCrossings, SolveMode
 from .solver import (
     Solver,
+    required_crossings,
     solve,
     solve_model,
 )
-from .types import SolveModeLiteral
+from .types import Crossing, SolveModeLiteral
 
-__all__ = ["Solver", "solve", "solve_model", "SolveMode", "SolveModeLiteral"]
+__all__ = ["Crossing", "RequiredCrossings", "SolveMode", "SolveModeLiteral", "Solver", "required_crossings", "solve", "solve_model"]

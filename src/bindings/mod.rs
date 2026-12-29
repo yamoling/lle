@@ -1,18 +1,19 @@
 use pyo3::prelude::*;
 use pyo3_stub_gen::define_stub_info_gatherer;
-
+mod continuous;
 mod pyagent;
 mod pyexceptions;
 mod solver;
 mod tiles;
 mod utils;
 mod world;
-
+pub use continuous::{PyContinuousWorld, PyContinuousWorldState, PyPhysicsParams, PyStepOutcome};
 pub use pyexceptions::{
     InvalidActionError, InvalidLevelError, InvalidWorldStateError, ParsingError,
+    UnsupportedFeatureError, continuous_error_to_pyexception,
 };
-pub use solver::{PyClauseGenerator, PySolveMode};
-pub use tiles::{PyLaser, PyLaserSource};
+pub use solver::{PyClauseGenerator, PySatSolver, PySolveMode, PySolver};
+pub use tiles::{PyButton, PyLaser, PyLaserSource, PyLever, PyLift, PyPressurePlate};
 pub use world::{PyAction, PyEventType, PyPosition, PyWorld, PyWorldEvent, PyWorldState};
 
 #[pymodule]
@@ -22,6 +23,8 @@ mod lle {
     #[pymodule]
     mod tiles {
         #[pymodule_export]
+        use super::super::tiles::PyButton;
+        #[pymodule_export]
         use super::super::tiles::PyDirection;
         #[pymodule_export]
         use super::super::tiles::PyGem;
@@ -29,6 +32,12 @@ mod lle {
         use super::super::tiles::PyLaser;
         #[pymodule_export]
         use super::super::tiles::PyLaserSource;
+        #[pymodule_export]
+        use super::super::tiles::PyLever;
+        #[pymodule_export]
+        use super::super::tiles::PyLift;
+        #[pymodule_export]
+        use super::super::tiles::PyPressurePlate;
     }
 
     #[pymodule]
@@ -56,6 +65,8 @@ mod lle {
         #[pymodule_export]
         use super::super::world::PyEventType;
         #[pymodule_export]
+        use super::super::world::PyPosition;
+        #[pymodule_export]
         use super::super::world::PyWorld;
         #[pymodule_export]
         use super::super::world::PyWorldEvent;
@@ -81,6 +92,8 @@ mod lle {
         use super::super::pyexceptions::ParsingError;
         #[pymodule_export]
         use super::super::pyexceptions::SolverError;
+        #[pymodule_export]
+        use super::super::pyexceptions::UnsupportedFeatureError;
     }
 
     #[pymodule_init]
@@ -99,7 +112,20 @@ mod lle {
         let clauses = PyModule::new(py, "clauses")?;
         clauses.add_class::<super::solver::PyClauseGenerator>()?;
         clauses.add_class::<super::solver::PySolveMode>()?;
-        sys_modules.set_item("lle.solver.clauses", &clauses)
+        clauses.add_class::<super::solver::PySatSolver>()?;
+        clauses.add_class::<super::solver::PySolver>()?;
+        clauses.add_class::<super::solver::PyRequiredCrossings>()?;
+        sys_modules.set_item("lle.solver.clauses", &clauses)?;
+
+        // Same trick for the continuous engine: `lle.continuous` is a regular Python package
+        // (`python/lle/continuous/__init__.py`) that re-exports the native classes of
+        // `lle.continuous.world`.
+        let continuous = PyModule::new(py, "lle.continuous.world")?;
+        continuous.add_class::<super::continuous::PyPhysicsParams>()?;
+        continuous.add_class::<super::continuous::PyContinuousWorldState>()?;
+        continuous.add_class::<super::continuous::PyStepOutcome>()?;
+        continuous.add_class::<super::continuous::PyContinuousWorld>()?;
+        sys_modules.set_item("lle.continuous.world", &continuous)
     }
 }
 

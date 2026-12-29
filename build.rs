@@ -165,6 +165,42 @@ fn include_sprites_in_binary() {
     res.push_str(&format!(
         "pub const VOID_BYTES: &[u8] = include_bytes!(r#\"{cwd}/{RESOURCES}/void.png\"#);\n",
     ));
+    res.push_str(&format!(
+        "pub const BOX_BYTES: &[u8] = include_bytes!(r#\"{cwd}/{RESOURCES}/box.png\"#);\n",
+    ));
+    res.push_str(&format!(
+        "pub const LIFT_UP_BYTES: &[u8] = include_bytes!(r#\"{cwd}/{RESOURCES}/lift_up.png\"#);\n",
+    ));
+    res.push_str(&format!(
+        "pub const LIFT_DOWN_BYTES: &[u8] = include_bytes!(r#\"{cwd}/{RESOURCES}/lift_down.png\"#);\n",
+    ));
+    res.push_str(&format!(
+        "pub const LIFT_UP_ACTIVE_BYTES: &[u8] = include_bytes!(r#\"{cwd}/{RESOURCES}/lift_up_active.png\"#);\n",
+    ));
+    res.push_str(&format!(
+        "pub const LIFT_DOWN_ACTIVE_BYTES: &[u8] = include_bytes!(r#\"{cwd}/{RESOURCES}/lift_down_active.png\"#);\n",
+    ));
+    res.push_str(&format!(
+        "pub const BUTTON_IDLE_BYTES: &[u8] = include_bytes!(r#\"{cwd}/{RESOURCES}/button_idle.png\"#);\n",
+    ));
+    res.push_str(&format!(
+        "pub const BUTTON_PRESSED_BYTES: &[u8] = include_bytes!(r#\"{cwd}/{RESOURCES}/button_pressed.png\"#);\n",
+    ));
+    res.push_str(&format!(
+        "pub const LEVER_OFF_BYTES: &[u8] = include_bytes!(r#\"{cwd}/{RESOURCES}/lever_off.png\"#);\n",
+    ));
+    res.push_str(&format!(
+        "pub const LEVER_ON_BYTES: &[u8] = include_bytes!(r#\"{cwd}/{RESOURCES}/lever_on.png\"#);\n",
+    ));
+    res.push_str(&format!(
+        "pub const PRESSURE_PLATE_IDLE_BYTES: &[u8] = include_bytes!(r#\"{cwd}/{RESOURCES}/pressure_plate_idle.png\"#);\n",
+    ));
+    res.push_str(&format!(
+        "pub const PRESSURE_PLATE_PRESSED_BYTES: &[u8] = include_bytes!(r#\"{cwd}/{RESOURCES}/pressure_plate_pressed.png\"#);\n",
+    ));
+    res.push_str(&format!(
+        "pub const AGENT_LOCK_BYTES: &[u8] = include_bytes!(r#\"{cwd}/{RESOURCES}/agent_lock.png\"#);\n",
+    ));
     let dest_path = out_dir.join("constants.rs");
     fs::write(dest_path, res).unwrap();
 }
@@ -181,9 +217,5 @@ fn main() {
     // make_readme();
 
     println!("cargo:rerun-if-changed=build.rs");
-    println!("cargo:rerun-if-changed={RESOURCES}/agents");
-    println!("cargo:rerun-if-changed={RESOURCES}/lasers");
-    println!("cargo:rerun-if-changed={RESOURCES}/sources");
-    println!("cargo:rerun-if-changed={RESOURCES}/gem.png");
-    println!("cargo:rerun-if-changed={RESOURCES}/void.png");
+    println!("cargo:rerun-if-changed={RESOURCES}");
 }

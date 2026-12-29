@@ -1,13 +1,14 @@
-"""Incremental SAT solver that builds constraints incrementally for time-bounded solving."""
+"""Incremental SAT solver that builds constraints incrementally for time-bounded solving.
 
-import random
+Clause generation and SAT solving (CaDiCaL) both happen in Rust: the clauses never cross into Python.
+"""
+
 from typing import Literal
 
-from pysat.solvers import Minisat22  # pyright: ignore[reportMissingTypeStubs]
-
 from ..world import Action, World
-from .clauses import ClauseGenerator, SolveMode
-from .types import SolveModeLiteral
+from .clauses import RequiredCrossings, SatSolver, SolveMode
+from .clauses import Solver as _RustSolver
+from .types import Crossing, SolveModeLiteral
 
 
 def _default_t_max(world: World) -> int:
@@ -29,16 +30,15 @@ class Solver:
 
     world: World
     t_max: int
-    generator: ClauseGenerator
 
     def __init__(self, world: World, t_max: int | Literal["auto"] = "auto") -> None:
         self.world = world
         self.t_max = _default_t_max(world) if t_max == "auto" else t_max
-        self.generator = ClauseGenerator(world, self.t_max)
+        self._solver = _RustSolver(world, self.t_max)
 
     @property
     def solution_lower_bound(self) -> int:
-        return self.generator.solution_lower_bound
+        return self._solver.solution_lower_bound
 
     def solve(
         self,
@@ -67,18 +67,31 @@ class Solver:
                 f"path_length={path_length} exceeds this solver's t_max={self.t_max}. Construct a new Solver with a larger t_max."
             )
 
-        if path_length < self.solution_lower_bound:
-            return None
+        plan = self._solver.solve(path_length, mode=_parse_mode(mode), collect_gems=collect_gems, shuffle=shuffle)
+        return _to_plan(plan)
 
-        parsed_mode = _parse_mode(mode)
-        clauses, assumptions = self.generator.generate(path_length, mode=parsed_mode, collect_gems=collect_gems)
-        if shuffle:
-            random.shuffle(clauses)
-            random.shuffle(assumptions)
-        model = solve_model(clauses, assumptions=assumptions)
-        if model is None:
-            return None
-        return _to_plan(self.generator.decode_plan(model, path_length))
+    def required_crossings(self, *, crossing: Crossing = "traversal", collect_gems: bool = False) -> RequiredCrossings | None:
+        """Minimize crossing counts over **all** wins of at most `t_max` steps.
+
+        Each source and each (agent, source) pair is minimized independently. The team
+        minimum may exceed the sum of the individual minima when agents can exchange roles.
+        Zero means optional. Return `None` if no winning plan exists within the horizon.
+
+        A win gets every agent to an exit alive and, if `collect_gems`, collects every gem.
+        The solver uses the sampled starts and laser configuration at construction time.
+        Results are cached for this solver. Construct a new solver after changing the world.
+
+        Events use positions after each step, including cells protected by a blocker.
+
+        - `"entry"` counts transitions from outside the beam onto it, including by its owner.
+        - `"traversal"` (default) counts visits that enter and leave on opposite perpendicular sides
+          on the beam's floor. Waiting and walking along the beam preserve the visit.
+        - `"cooperative"` counts traversals by a non-owner who needed the owner's help
+          at least once during the visit. A box alone does not count as help.
+
+        Starting on the beam counts as neither an entry nor the start of a traversal.
+        """
+        return self._solver.required_crossings(crossing=crossing, collect_gems=collect_gems)
 
     def find_shortest(
         self,
@@ -102,26 +115,11 @@ class Solver:
         any later call to `find_shortest` with a different mode) are unaffected: each call to
         `find_shortest` starts its own stream from scratch.
         """
-        if t_min is None or t_min < self.solution_lower_bound:
-            t_min = self.solution_lower_bound
-        elif t_min > self.t_max:
+        if t_min is not None and t_min > self.t_max and t_min >= self.solution_lower_bound:
             raise ValueError(f"t_min={t_min} exceeds this solver's t_max={self.t_max}.")
 
-        parsed_mode = _parse_mode(mode)
-        self.generator.start_delta_stream(mode=parsed_mode, collect_gems=collect_gems)
-        with Minisat22() as sat_solver:
-            for path_length in range(t_min, self.t_max + 1):
-                clauses, assumptions = self.generator.advance_delta_stream(path_length)
-                if shuffle:
-                    random.shuffle(clauses)
-                    random.shuffle(assumptions)
-                sat_solver.append_formula(clauses)
-                if not sat_solver.solve(assumptions=assumptions):  # pyright: ignore[reportUnknownMemberType]
-                    continue
-                model: list[int] | None = sat_solver.get_model()  # pyright: ignore[reportUnknownVariableType]
-                assert model is not None
-                return _to_plan(self.generator.decode_plan(model, path_length))
-        return None
+        plan = self._solver.find_shortest(mode=_parse_mode(mode), t_min=t_min, collect_gems=collect_gems, shuffle=shuffle)
+        return _to_plan(plan)
 
 
 def solve(
@@ -150,20 +148,35 @@ def solve(
     )
 
 
+def required_crossings(world: World, t_max: int, *, crossing: Crossing = "traversal", collect_gems: bool = False) -> RequiredCrossings | None:
+    r"""Return the team and individual minima over all winning plans of at most `t_max` steps.
+
+    See `Solver.required_crossings` for the event definitions. A result with no required
+    lasers means the world is solvable. `None` means there is no win within the horizon.
+
+    >>> world = World("X L0S @\nS0 . G")
+    >>> result = required_crossings(world, 6, collect_gems=True)
+    >>> result.minimum_crossings
+    {0: 2}
+    """
+    if t_max < 0:
+        raise ValueError(f"t_max must be non-negative, got {t_max}.")
+    return Solver(world, t_max).required_crossings(crossing=crossing, collect_gems=collect_gems)
+
+
 def solve_model(clauses: list[list[int]], *, assumptions: list[int] | None = None) -> list[int] | None:
     """
     Solve the SAT problem with the given clauses and assumptions, returning the literals' values
     if a solution is found, or `None` if the clauses are unsatisfiable.
     """
-    if assumptions is None:
-        assumptions = []
-    with Minisat22(bootstrap_with=clauses) as sat_solver:
-        res = bool(sat_solver.solve(assumptions=assumptions))  # pyright: ignore[reportUnknownArgumentType, reportUnknownMemberType]
-        if res:
-            model: list[int] | None = sat_solver.get_model()  # pyright: ignore[reportUnknownVariableType]
-            assert model is not None
-            return model  # pyright: ignore[reportUnknownVariableType]
+    sat_solver = SatSolver()
+    sat_solver.append_formula(clauses)
+    if sat_solver.solve(assumptions or []):
+        return sat_solver.get_model()
+    return None
 
 
-def _to_plan(joint_actions: list[list[Action]]) -> list[tuple[Action, ...]]:
+def _to_plan(joint_actions: list[list[Action]] | None) -> list[tuple[Action, ...]] | None:
+    if joint_actions is None:
+        return None
     return [tuple(joint) for joint in joint_actions]

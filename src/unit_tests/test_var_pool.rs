@@ -7,9 +7,10 @@
 use super::VarPool;
 use crate::solver::{VarKey, errors::SolverError};
 use crate::{Action, Position};
+use marlcoop::blocking::Pool;
 
 fn pos(i: usize, j: usize) -> Position {
-    Position { i, j }
+    Position { i, j, k: 0 }
 }
 
 /// Interdependence progress variables are keyed and reused by their semantic identity.

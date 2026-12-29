@@ -9,10 +9,10 @@ classifiers = [
   "Programming Language :: Rust",
 ]
 dependencies = [
+  "marlcoop>=0.1.2,<0.2",
   "multi-agent-rlenv>=4.3.0",
   "numpy>=2.0.0",
-  "python-sat>=1.8",
-  "tqdm>=4.67.3"
+  "tqdm>=4.67.3",
 ]
 dynamic = ["version"]
 
@@ -21,17 +21,21 @@ name = "Yannick Molinghen"
 email = "yannick.molinghen@ulb.be"
 
 [dependency-groups]
+test = [
+  "orjson>=3.11.7",
+  "pytest>=9.0.0",
+  "pytest-timeout>=2.4",
+]
 dev = [
+  { include-group = "test" },
   "basedpyright>=1.39.3",
   "marimo>=0.23.9",
   "matplotlib>=3.10.9",
   "maturin>=1.7.0",
-  "orjson>=3.11.7",
   "pdoc>=16.0.0",
   "pip>=24.2",
   "polars>=1.42.1",
   "pyinstrument>=5.1.2",
-  "pytest>=9.0.0",
   "ruff>=0.15.21",
 ]
 
@@ -48,6 +52,12 @@ module-name = "lle"
 python-source = "python"
 
 [tool.pytest.ini_options]
+markers = [
+  "slow: marks tests that invoke the SAT solver or full generation loops",
+]
+log_file = "test.log"
+log_file_level = "DEBUG"
+log_file_format = "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
 testpaths = ["python/tests"]
 
 [tool.ruff]

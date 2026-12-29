@@ -12,6 +12,7 @@ In LLE, agents start on start tiles, collect gems, and finish by reaching exit t
 - 🤝 **Coordination-critical** — lasers can force agents to actively help each other to reach the exit.
 - 🎚️ **Two levels of abstraction** — a high-level `LLE` MARL environment, or a low-level `World` for full control over maps, states, and steps.
 - 🗺️ **Custom maps** — write a map as a one-line string or a richer TOML file, or use the 6 built-in levels.
+- 🛗 **Boxes, lifts & floors** — push boxes to block lasers, and press buttons to lift agents between floors.
 - 🟰 **SAT Solver** — retrieve solutions to LLE worlds using a SAT-based solver.
 - 🧪 **World analysis** — analyse the characteristics of a World: does it require cooperation or not? If so, what kind of cooperation?
 - 🐣 **Procedural world generation** — generate worlds according to your requirements (cooperative, independent, mutually cooperative, ...)
@@ -100,8 +101,8 @@ world = lle.generate(width=5, height=5, n_agents=2).build(seed=0)
 plan = lle.solve(world, 5)
 
 # A world that *requires* cooperation, SAT-verified
-coop = lle.generate(width=6, height=6, n_agents=2).lasers(2).cooperative().build()
-assert lle.is_cooperative(coop, t_max=15)
+cooperative_world = lle.generate(width=6, height=6, n_agents=2).lasers(2).cooperative().build()
+assert lle.is_cooperative(cooperative_world, t_max=15)
 
 # Prove what every short plan requires (e.g. level 6 is mutually cooperative)
 assert lle.is_cooperative(World.level(6), t_max=25)
@@ -122,6 +123,41 @@ worlds = list(lle.generate(width=5, height=5, n_agents=2).clustered().lasers(2).
 
 See the [`examples/`](examples) folder for runnable scripts and the
 [documentation](https://yamoling.github.io/lle/) for the full API.
+
+### Cooperation profiles with marlcoop
+
+LLE installs [marlcoop](https://pypi.org/project/marlcoop/) automatically from PyPI. Rust builds use the [marlcoop crate](https://crates.io/crates/marlcoop) from crates.io. Existing LLE solving and characterization entry points remain available.
+
+```python
+import lle
+import marlcoop as coop
+
+task = lle.CooperationTask(lle.World.level(6))
+cert = coop.certify(task, coop.inter(2), horizon=25)
+assert cert.requires
+assert task.analyse(cert.witness).satisfies(coop.seq(2))
+```
+
+Use a freshly initialized world. The adapter fixes its sampled start and laser configuration. Pass `collect_gems=True` to include all gems in the goal. The adapter supplies the exact-length LLE clauses and maps help literals to temporal events. The shared library performs profile compilation and solving. Use `lle.CooperationSampler(width=5, height=5, n_agents=2, n_lasers=2)` with `coop.generate` for certified proposals.
+
+### Required laser crossings
+
+Find the minimum team and per-agent counts over every win within the episode horizon.
+By default, the solver and required shaping count complete side-to-side traversals.
+Use `crossing="entry"` for beam entries or `crossing="cooperative"` for assisted traversals.
+
+```python
+import lle
+
+result = lle.required_crossings(lle.World.level(6), t_max=30, collect_gems=True)
+assert result is not None
+print(result.minimum_crossings)  # {0: 2, 1: 4, 2: 4}
+
+env = lle.level(6).pbrs(lasers_to_reward="required", t_max=30, collect_gems=True).build()
+```
+
+See [required crossings](docs/required-crossings.md) for the event definitions, assumptions,
+reward calculation and benchmarking example.
 
 ## Citing our work
 
@@ -164,6 +200,7 @@ Run the Rust and Python test suites with:
 
 ```bash
 cargo test      # Rust unit + integration tests
+cargo test --features python-bindings # also the Rust tests of the Python bindings
 maturin dev     # (re)build the extension
 pytest          # Python tests
 ```

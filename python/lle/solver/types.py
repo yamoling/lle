@@ -11,3 +11,5 @@ SolveModeLiteral = Literal[
     "no-divergence",
     "no-interdependence",
 ]
+
+Crossing = Literal["entry", "traversal", "cooperative"]
