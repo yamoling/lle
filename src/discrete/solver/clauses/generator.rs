@@ -2,7 +2,6 @@ use crate::solver::SolveMode;
 use crate::solver::errors::SolverError;
 use crate::{Action, World};
 
-#[cfg(test)]
 use super::VarKey;
 use super::engine::ClauseEngine;
 use super::layout_facts::LayoutFacts;
@@ -119,6 +118,32 @@ impl ClauseGenerator {
         clauses.extend(self.engine.objective(t, collect_gems));
         let assumptions = self.mode_assumptions(&requirements, t);
         (clauses, assumptions)
+    }
+
+    /// Exact-length domain formula and sparse event literals for marlcoop.
+    pub fn domain_formula(
+        &mut self,
+        t: usize,
+        collect_gems: bool,
+    ) -> (Vec<Clause>, marlcoop::Events) {
+        let requirements = ModeRequirements::of(SolveMode::NoCooperation);
+        let mut clauses = self.step_clauses(&requirements, 0, t);
+        clauses.extend(self.engine.objective(t, collect_gems));
+        let mut events = marlcoop::Events::new();
+        for time in 0..=t {
+            for helper in 0..self.engine.ctx.n_agents {
+                for beneficiary in 0..self.engine.ctx.n_agents {
+                    if let Some(lit) = self.engine.pool.get(&VarKey::Help {
+                        helper,
+                        beneficiary,
+                        t: time,
+                    }) {
+                        events.insert((helper, beneficiary, time), lit);
+                    }
+                }
+            }
+        }
+        (clauses, events)
     }
 
     /// All winning lengths through `t` in one formula. Once all agents reach exits they can

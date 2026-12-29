@@ -79,6 +79,19 @@ impl PyClauseGenerator {
         self.inner.n_vars()
     }
 
+    /// Export the exact successful trajectories and their help literals for marlcoop.
+    #[pyo3(signature=(t,collect_gems=false))]
+    fn domain_formula(
+        &mut self,
+        t: usize,
+        collect_gems: bool,
+    ) -> PyResult<(Vec<Clause>, marlcoop::Events)> {
+        if t > self.t_max {
+            return Err(PyValueError::new_err("length exceeds t_max"));
+        }
+        Ok(self.inner.domain_formula(t, collect_gems))
+    }
+
     /// Generate the complete formula for horizon `t`: every clause and assumption needed to solve
     /// the problem, from step 0.
     ///

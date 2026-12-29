@@ -4,6 +4,7 @@ mod generator;
 mod layout_facts;
 mod mode_requirements;
 mod parameterized_step_buffer;
+mod profile_pool;
 mod required_crossings;
 mod step_buffer;
 mod var_pool;

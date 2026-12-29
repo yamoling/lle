@@ -3,8 +3,7 @@ use std::collections::HashMap;
 use rand::seq::SliceRandom;
 
 use super::{
-    Clause, ClauseGenerator, Crossing, Literal, RequiredCrossings, SatSolver, SolveMode,
-    errors::SolverError,
+    Clause, ClauseGenerator, Crossing, Literal, RequiredCrossings, SolveMode, errors::SolverError,
 };
 use crate::{Action, World};
 
@@ -76,15 +75,14 @@ impl Solver {
         if path_length < self.solution_lower_bound() {
             return Ok(None);
         }
-        let (mut clauses, mut assumptions) =
-            self.generator.generate(path_length, mode, collect_gems);
-        if shuffle {
-            shuffle_formula(&mut clauses, &mut assumptions);
-        }
-        let mut sat_solver = SatSolver::new();
-        sat_solver.add_clauses(&clauses)?;
-        sat_solver.solve(&assumptions)?;
-        self.decode(&sat_solver, path_length)
+        let result = marlcoop::search([path_length], |t| {
+            let (mut clauses, mut assumptions) = self.generator.generate(t, mode, collect_gems);
+            if shuffle {
+                shuffle_formula(&mut clauses, &mut assumptions);
+            }
+            (clauses, assumptions)
+        })?;
+        self.decode(result)
     }
 
     /// Find the shortest plan from `t_min` (at least [`Self::solution_lower_bound`]) through the
@@ -103,31 +101,21 @@ impl Solver {
             .unwrap_or(0)
             .max(self.generator.solution_lower_bound());
         let mut stream = self.generator.start_delta_stream(mode, collect_gems);
-        let mut sat_solver = SatSolver::new();
-        for path_length in t_min..=self.t_max {
+        let result = marlcoop::search(t_min..=self.t_max, |path_length| {
             let (mut clauses, mut assumptions) =
                 stream.advance_to(&mut self.generator, path_length);
             if shuffle {
                 shuffle_formula(&mut clauses, &mut assumptions);
             }
-            sat_solver.add_clauses(&clauses)?;
-            if sat_solver.solve(&assumptions)? {
-                return self.decode(&sat_solver, path_length);
-            }
-        }
-        Ok(None)
+            (clauses, assumptions)
+        })?;
+        self.decode(result)
     }
 
-    /// Decode the model of `sat_solver`'s last call, if it found one, into a plan.
-    fn decode(
-        &self,
-        sat_solver: &SatSolver,
-        path_length: usize,
-    ) -> Result<Option<Plan>, SolverError> {
-        match sat_solver.model() {
-            Some(model) => self.generator.decode_plan(&model, path_length).map(Some),
-            None => Ok(None),
-        }
+    fn decode(&self, result: Option<(usize, Vec<Literal>)>) -> Result<Option<Plan>, SolverError> {
+        result
+            .map(|(t, model)| self.generator.decode_plan(&model, t))
+            .transpose()
     }
 }
 

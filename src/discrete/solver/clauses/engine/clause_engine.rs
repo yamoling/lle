@@ -32,6 +32,13 @@ pub struct ClauseEngine {
 }
 
 impl ClauseEngine {
+    pub(super) fn blockers(&mut self) -> marlcoop::blocking::Blockers<'_, VarPool> {
+        marlcoop::blocking::Blockers {
+            pool: &mut self.pool,
+            n_agents: self.ctx.n_agents,
+        }
+    }
+
     pub fn new(world: &World, t_max: usize) -> Self {
         let ctx = ConstraintContext::new(world, t_max);
         Self {

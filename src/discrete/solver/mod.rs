@@ -1,11 +1,11 @@
 mod clauses;
 mod context;
 pub mod errors;
-mod interdependence;
+use marlcoop::{interdependence, sequences};
 mod planner;
 pub mod position_set;
 mod sat_solver;
-mod sequences;
+
 mod solve_mode;
 
 pub use clauses::{

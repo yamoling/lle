@@ -269,6 +269,8 @@ from .characterization import is_cooperative, characterize, is_asymmetric, is_se
 from . import tiles, exceptions, world, agent, env, generator, characterization, solver, observations
 
 
+from .cooperation import CooperationSampler, CooperationTask
+
 __version__: str
 from_file = LLE.from_file
 from_str = LLE.from_str
@@ -276,6 +278,8 @@ level = LLE.level
 
 
 __all__ = [
+    "CooperationTask",
+    "CooperationSampler",
     "AgentId",
     "Colour",
     "LaserId",

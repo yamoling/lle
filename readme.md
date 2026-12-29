@@ -101,8 +101,8 @@ world = lle.generate(width=5, height=5, n_agents=2).build(seed=0)
 plan = lle.solve(world, 5)
 
 # A world that *requires* cooperation, SAT-verified
-coop = lle.generate(width=6, height=6, n_agents=2).lasers(2).cooperative().build()
-assert lle.is_cooperative(coop, t_max=15)
+cooperative_world = lle.generate(width=6, height=6, n_agents=2).lasers(2).cooperative().build()
+assert lle.is_cooperative(cooperative_world, t_max=15)
 
 # Prove what every short plan requires (e.g. level 6 is mutually cooperative)
 assert lle.is_cooperative(World.level(6), t_max=25)
@@ -123,6 +123,22 @@ worlds = list(lle.generate(width=5, height=5, n_agents=2).clustered().lasers(2).
 
 See the [`examples/`](examples) folder for runnable scripts and the
 [documentation](https://yamoling.github.io/lle/) for the full API.
+
+### Cooperation profiles with marlcoop
+
+This branch uses the sibling `../marlcoop` checkout for both Cargo and uv. Run `uv sync` with both checkouts present. Existing LLE solving and characterization entry points remain available.
+
+```python
+import lle
+import marlcoop as coop
+
+task = lle.CooperationTask(lle.World.level(6))
+cert = coop.certify(task, coop.inter(2), horizon=25)
+assert cert.requires
+assert task.analyse(cert.witness).satisfies(coop.seq(2))
+```
+
+Use a freshly initialized world. The adapter fixes its sampled start and laser configuration. Pass `collect_gems=True` to include all gems in the goal. The adapter supplies the exact-length LLE clauses and maps help literals to temporal events. The shared library performs profile compilation and solving. Use `lle.CooperationSampler(width=5, height=5, n_agents=2, n_lasers=2)` with `coop.generate` for certified proposals.
 
 ### Required laser crossings
 

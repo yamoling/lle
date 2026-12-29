@@ -222,30 +222,6 @@ impl VarPool {
         })
     }
 
-    pub fn pairwise_help(
-        &mut self,
-        helper: AgentId,
-        beneficiary: AgentId,
-        horizon: usize,
-    ) -> Literal {
-        self.id(VarKey::PairwiseHelp {
-            helper,
-            beneficiary,
-            horizon,
-        })
-    }
-
-    pub fn is_helped(&mut self, beneficiary: AgentId, horizon: usize) -> Literal {
-        self.id(VarKey::IsHelped {
-            beneficiary,
-            horizon,
-        })
-    }
-
-    pub fn provides_help_up_to(&mut self, helper: AgentId, horizon: usize) -> Literal {
-        self.id(VarKey::ProvidesHelp { helper, horizon })
-    }
-
     /// Return the deterministically ordered help literals for one directed pair through `horizon`.
     pub fn help_variables_for_pair(
         &self,
@@ -298,41 +274,6 @@ impl VarPool {
             .collect()
     }
 
-    pub fn asymmetric(&mut self, horizon: usize) -> Literal {
-        self.id(VarKey::Asymmetric { horizon })
-    }
-
-    pub fn sequence_progress(
-        &mut self,
-        length: usize,
-        pattern: usize,
-        prefix_len: usize,
-        t: usize,
-    ) -> Literal {
-        self.id(VarKey::SequenceProgress {
-            length,
-            pattern,
-            prefix_len,
-            t,
-        })
-    }
-
-    /// Allocate or retrieve the reachability literal for one interdependence pattern prefix.
-    pub fn interdependence_progress(
-        &mut self,
-        order: usize,
-        pattern: usize,
-        prefix_len: usize,
-        t: usize,
-    ) -> Literal {
-        self.id(VarKey::InterdependenceProgress {
-            order,
-            pattern,
-            prefix_len,
-            t,
-        })
-    }
-
     /// Variable id already assigned to `key`, or `None` if it was never created.
     ///
     /// Unlike the factory methods above, this never *creates* a variable, so it is safe to use
@@ -357,6 +298,7 @@ impl VarPool {
         self.keys.get((id - 1) as usize).copied()
     }
 
+    #[cfg(test)]
     pub fn exists(&self, key: &VarKey) -> bool {
         self.ids.contains_key(key)
     }

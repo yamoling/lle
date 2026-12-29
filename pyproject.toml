@@ -9,6 +9,7 @@ classifiers = [
   "Programming Language :: Rust",
 ]
 dependencies = [
+  "marlcoop>=0.1.0",
   "multi-agent-rlenv>=4.3.0",
   "numpy>=2.0.0",
   "tqdm>=4.67.3",
@@ -60,3 +61,6 @@ testpaths = ["python/tests"]
 
 [tool.ruff]
 line-length = 140
+
+[tool.uv.sources]
+marlcoop = { path = "../marlcoop", editable = true }

@@ -89,3 +89,11 @@ impl Display for SolverError {
 }
 
 impl Error for SolverError {}
+
+impl From<marlcoop::SolverError> for SolverError {
+    fn from(error: marlcoop::SolverError) -> Self {
+        Self::Backend {
+            reason: error.to_string(),
+        }
+    }
+}
