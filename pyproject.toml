@@ -9,7 +9,7 @@ classifiers = [
   "Programming Language :: Rust",
 ]
 dependencies = [
-  "marlcoop>=0.1.1,<0.2",
+  "marlcoop>=0.1.2,<0.2",
   "multi-agent-rlenv>=4.3.0",
   "numpy>=2.0.0",
   "tqdm>=4.67.3",

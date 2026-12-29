@@ -61,6 +61,9 @@ jobs:
         run: cargo run --features python-bindings --bin stub-gen
       - name: Build wheels
         uses: PyO3/maturin-action@v1
+        env:
+          # CaDiCaL 1.9.5 uses the x86 intrinsic name on all Windows targets.
+          CXXFLAGS_aarch64_pc_windows_msvc: /D_m_prefetch=__prefetch
         with:
           target: ${{ matrix.target }}
           args: --release --out dist --interpreter 3.10 3.11 3.12 3.13 3.14 3.14t
